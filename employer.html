@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Plateforme de gestion des employés - Remplacement VBA Excel</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --success: #059669;
+      --danger: #dc2626;
+      --gray: #4b5563;
+      --bg: #f3f4f6;
+      --card-bg: #ffffff;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--bg);
+      margin: 0;
+      padding: 20px;
+      direction: ltr; /* Set to LTR for French */
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      color: #1f2937;
+      margin-bottom: 24px;
+      font-size: 1.8rem;
+    }
+
+    /* Grid Layout */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 2.5fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      border: 1px solid #e5e7eb;
+    }
+
+    .card h3 {
+      margin-top: 0;
+      border-bottom: 2px solid #e5e7eb;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+      color: var(--primary);
+    }
+
+    /* Form Elements */
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    input[type="text"], input[type="date"], select {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      box-sizing: border-box;
+      transition: border-color 0.2s;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .radio-group {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 12px;
+      align-items: center;
+      background: #f9fafb;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #e5e7eb;
+    }
+
+    .radio-group input { margin: 0 6px 0 0; }
+    .radio-group label { margin: 0; cursor: pointer; }
+
+    /* Buttons */
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    
+    .btn-full { grid-column: span 2; }
+
+    button {
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      color: white;
+    }
+
+    button:hover { opacity: 0.9; }
+    button:active { transform: translateY(1px); }
+
+    .btn-add { background-color: var(--primary); }
+    .btn-edit { background-color: #d97706; }
+    .btn-del { background-color: var(--danger); }
+    .btn-clear { background-color: var(--gray); }
+    .btn-print { background-color: var(--success); }
+
+    /* Search & Table */
+    .search-box {
+      margin-bottom: 16px;
+      position: relative;
+    }
+    
+    .search-box input {
+      padding-left: 36px;
+      padding-right: 10px;
+    }
+    
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 10px;
+      color: #9ca3af;
+    }
+
+    .table-container {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      border: 1px solid #e5e7eb;
+      padding: 10px;
+      text-align: left; /* Left align for LTR */
+    }
+
+    th {
+      background-color: #f8fafc;
+      color: #1f2937;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    tr:hover { background-color: #f1f5f9; cursor: pointer; }
+    tr.selected { background-color: #dbeafe; border-left: 4px solid var(--primary); }
+
+    /* Print Styles */
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 20px;
+        direction: ltr;
+      }
+      table { border: 1px solid #000; width: 100%; }
+      th, td { border: 1px solid #000; padding: 5px; }
+      h2 { text-align: center; margin-bottom: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Système de gestion des employés et des tâches</h1>
+
+  <div class="grid">
+    <!-- Section du formulaire -->
+    <div class="card">
+      <h3>Données de l'employé</h3>
+      <form id="empForm" onsubmit="event.preventDefault();">
+        <input type="hidden" id="txtId"> <!-- ID caché pour les mises à jour -->
+
+        <label>Nom complet</label>
+        <input type="text" id="txtName" placeholder="Entrez le nom..." required>
+
+        <label>Sexe</label>
+        <div class="radio-group">
+          <label><input type="radio" name="gender" value="Homme" checked> Homme</label>
+          <label><input type="radio" name="gender" value="Femme"> Femme</label>
+        </div>
+
+        <label>Poste / Statut</label>
+        <input type="text" id="cmbJobStatus" list="jobList" placeholder="Sélectionnez ou tapez...">
+        <datalist id="jobList">
+          <option value="Employé permanent"></option>
+          <option value="Contractuel"></option>
+          <option value="Stagiaire"></option>
+          <option value="Chauffeur"></option>
+        </datalist>
+
+        <label>Date d'entrée</label>
+        <input type="date" id="txtEntrydate">
+
+        <label>Département (Service)</label>
+        <input type="text" id="cmbService" list="serviceList" placeholder="Département...">
+        <datalist id="serviceList">
+          <option value="Administration"></option>
+          <option value="Ressources humaines"></option>
+          <option value="Entrepôt"></option>
+          <option value="Maintenance"></option>
+        </datalist>
+
+        <label>Dépôt</label>
+        <input type="text" id="txtDepot">
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div>
+            <label>Gants</label>
+            <input type="text" id="cmbGants">
+          </div>
+          <div>
+            <label>Lunettes</label>
+            <input type="text" id="cmbLunette">
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div>
+            <label>Blouse</label>
+            <input type="text" id="cmbBlouse">
+          </div>
+          <div>
+            <label>Pointure</label>
+            <input type="text" id="cmbPointure">
+          </div>
+        </div>
+
+        <label>Taille</label>
+        <input type="text" id="cmbTaille">
+
+        <!-- Boutons d'action -->
+        <div class="btn-group">
+          <button type="button" class="btn-add" onclick="addEmployee()">Ajouter</button>
+          <button type="button" class="btn-edit" onclick="updateEmployee()">Modifier</button>
+          <button type="button" class="btn-del" onclick="deleteEmployee()">Supprimer</button>
+          <button type="button" class="btn-clear" onclick="resetForm()">Nouveau</button>
+          <button type="button" class="btn-print btn-full" onclick="printData()">Imprimer la liste</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Section du tableau -->
+    <div class="card">
+      <h3>Liste des employés</h3>
+      
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Rechercher par nom, service ou poste..." onkeyup="searchTable()">
+      </div>
+
+      <div class="table-container">
+        <table id="empTable">
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Sexe</th>
+              <th>Poste</th>
+              <th>Date d'entrée</th>
+              <th>Département</th>
+              <th>Équipement (Blouse/Chaussure)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Les données seront remplies ici -->
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top: 10px; font-size: 0.8rem; color: #666;">* Cliquez sur une ligne pour afficher et modifier les données.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Mise en page d'impression (Masquée à l'écran) -->
+<div id="printArea" style="visibility: hidden; height: 0; overflow: hidden;">
+  <h2>Rapport des employés et des tâches</h2>
+  <table id="printTable" style="width: 100%; border-collapse: collapse; text-align: left;" border="1">
+    <thead>
+      <tr>
+        <th>Nom</th>
+        <th>Poste</th>
+        <th>Département</th>
+        <th>Date d'entrée</th>
+        <th>Dépôt</th>
+        <th>Équipement fourni</th>
+      </tr>
+    </thead>
+    <tbody id="printTableBody"></tbody>
+  </table>
+  <div style="margin-top: 30px; display: flex; justify-content: space-between;">
+    <span>Signature : ....................</span>
+    <span id="printDate"></span>
+  </div>
+</div>
+
+<script>
+  // ---------------------------------------------------------
+  // 1. Gestion des données (Data Management)
+  // ---------------------------------------------------------
+  let employees = JSON.parse(localStorage.getItem('employeesData')) || [];
+
+  // Fonction pour sauvegarder les données
+  function saveData() {
+    localStorage.setItem('employeesData', JSON.stringify(employees));
+    renderTable();
+  }
+
+  // ---------------------------------------------------------
+  // 2. Opérations de base (CRUD Operations)
+  // ---------------------------------------------------------
+
+  function addEmployee() {
+    const name = document.getElementById('txtName').value;
+    // Vérification du nom
+    if (!name) return alert('Veuillez saisir le nom de l\'employé');
+
+    const newEmp = {
+      id: Date.now(), // ID unique basé sur l'horodatage
+      name: name,
+      // Récupération de la valeur du bouton radio
+      gender: document.querySelector('input[name="gender"]:checked').value, 
+      job: document.getElementById('cmbJobStatus').value,
+      entryDate: document.getElementById('txtEntrydate').value,
+      service: document.getElementById('cmbService').value,
+      depot: document.getElementById('txtDepot').value,
+      gants: document.getElementById('cmbGants').value,
+      lunette: document.getElementById('cmbLunette').value,
+      blouse: document.getElementById('cmbBlouse').value,
+      pointure: document.getElementById('cmbPointure').value,
+      taille: document.getElementById('cmbTaille').value
+    };
+
+    employees.push(newEmp);
+    saveData();
+    resetForm();
+    alert('Ajout réussi!');
+  }
+
+  function updateEmployee() {
+    const id = document.getElementById('txtId').value;
+    // Vérification de la sélection
+    if (!id) return alert('Veuillez sélectionner un employé de la liste pour modifier');
+
+    const index = employees.findIndex(e => e.id == id);
+    if (index === -1) return;
+
+    // Mise à jour de l'objet
+    employees[index] = {
+      id: Number(id),
+      name: document.getElementById('txtName').value,
+      gender: document.querySelector('input[name="gender"]:checked').value,
+      job: document.getElementById('cmbJobStatus').value,
+      entryDate: document.getElementById('txtEntrydate').value,
+      service: document.getElementById('cmbService').value,
+      depot: document.getElementById('txtDepot').value,
+      gants: document.getElementById('cmbGants').value,
+      lunette: document.getElementById('cmbLunette').value,
+      blouse: document.getElementById('cmbBlouse').value,
+      pointure: document.getElementById('cmbPointure').value,
+      taille: document.getElementById('cmbTaille').value
+    };
+
+    saveData();
+    resetForm();
+    alert('Modification réussie');
+  }
+
+  function deleteEmployee() {
+    const id = document.getElementById('txtId').value;
+    if (!id) return alert('Veuillez sélectionner un employé à supprimer');
+
+    // Utilisation d'un confirm (ou d'une modal personnalisée)
+    if (confirm('Êtes-vous sûr de vouloir supprimer cet employé ?')) {
+      employees = employees.filter(e => e.id != id);
+      saveData();
+      resetForm();
+    }
+  }
+
+  function resetForm() {
+    // Réinitialisation du formulaire
+    document.getElementById('empForm').reset();
+    document.getElementById('txtId').value = '';
+    // Réinitialisation du radio au défaut
+    document.querySelector('input[name="gender"][value="Homme"]').checked = true;
+    
+    // Suppression du visuel sélectionné dans le tableau
+    const rows = document.querySelectorAll('tbody tr');
+    rows.forEach(r => r.classList.remove('selected'));
+  }
+
+  // ---------------------------------------------------------
+  // 3. Affichage et Tableau (Table & Display)
+  // ---------------------------------------------------------
+
+  function renderTable(data = employees) {
+    const tbody = document.querySelector('#empTable tbody');
+    tbody.innerHTML = '';
+
+    if (data.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center">Aucune donnée</td></tr>';
+      return;
+    }
+
+    data.forEach(emp => {
+      const tr = document.createElement('tr');
+      // Configuration de la sélection de ligne
+      tr.onclick = (event) => selectRow(emp, event.currentTarget);
+      
+      // Affichage des données (avec résumé de l'équipement)
+      tr.innerHTML = `
+        <td><strong>${emp.name}</strong></td>
+        <td>${emp.gender}</td>
+        <td>${emp.job}</td>
+        <td>${emp.entryDate}</td>
+        <td>${emp.service}</td>
+        <td>${emp.blouse ? 'Blouse:'+emp.blouse : ''} ${emp.pointure ? 'Chaussure:'+emp.pointure : ''}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function selectRow(emp, trElement) {
+    // Remplissage du formulaire
+    document.getElementById('txtId').value = emp.id;
+    document.getElementById('txtName').value = emp.name;
+    
+    // Sexe
+    const genderRadio = document.querySelector(`input[name="gender"][value="${emp.gender}"]`);
+    if(genderRadio) genderRadio.checked = true;
+
+    document.getElementById('cmbJobStatus').value = emp.job;
+    document.getElementById('txtEntrydate').value = emp.entryDate;
+    document.getElementById('cmbService').value = emp.service;
+    document.getElementById('txtDepot').value = emp.depot;
+    document.getElementById('cmbGants').value = emp.gants;
+    document.getElementById('cmbLunette').value = emp.lunette;
+    document.getElementById('cmbBlouse').value = emp.blouse;
+    document.getElementById('cmbPointure').value = emp.pointure;
+    document.getElementById('cmbTaille').value = emp.taille;
+
+    // Mise en évidence de la ligne
+    document.querySelectorAll('tr').forEach(r => r.classList.remove('selected'));
+    trElement.classList.add('selected');
+  }
+
+  // ---------------------------------------------------------
+  // 4. Recherche (Search)
+  // ---------------------------------------------------------
+
+  function searchTable() {
+    const query = document.getElementById('searchInput').value.toLowerCase();
+    // Filtrage par nom, service ou poste
+    const filtered = employees.filter(emp => 
+      (emp.name && emp.name.toLowerCase().includes(query)) ||
+      (emp.service && emp.service.toLowerCase().includes(query)) ||
+      (emp.job && emp.job.toLowerCase().includes(query))
+    );
+    renderTable(filtered);
+  }
+
+  // ---------------------------------------------------------
+  // 5. Impression (Print)
+  // ---------------------------------------------------------
+
+  function printData() {
+    const printBody = document.getElementById('printTableBody');
+    printBody.innerHTML = '';
+    
+    // Utiliser les données filtrées actuelles ou toutes les données
+    const query = document.getElementById('searchInput').value.toLowerCase();
+    const dataToPrint = query ? employees.filter(emp => 
+        (emp.name && emp.name.toLowerCase().includes(query)) ||
+        (emp.service && emp.service.toLowerCase().includes(query)) ||
+        (emp.job && emp.job.toLowerCase().includes(query))
+      ) : employees;
+
+    dataToPrint.forEach(emp => {
+      const tr = document.createElement('tr');
+      // Création du résumé de l'équipement
+      const equipment = [
+        emp.gants ? `Gants:${emp.gants}` : '',
+        emp.blouse ? `Blouse:${emp.blouse}` : '',
+        emp.pointure ? `Chaussure:${emp.pointure}` : ''
+      ].filter(Boolean).join(' - ');
+
+      tr.innerHTML = `
+        <td>${emp.name}</td>
+        <td>${emp.job}</td>
+        <td>${emp.service}</td>
+        <td>${emp.entryDate}</td>
+        <td>${emp.depot}</td>
+        <td>${equipment}</td>
+      `;
+      printBody.appendChild(tr);
+    });
+
+    // Affichage de la date d'impression
+    document.getElementById('printDate').innerText = 'Date d\'impression : ' + new Date().toLocaleDateString('fr-FR');
+    window.print();
+  }
+
+  // Initialisation au chargement
+  renderTable();
+</script>
+
+</body>
+</html>
